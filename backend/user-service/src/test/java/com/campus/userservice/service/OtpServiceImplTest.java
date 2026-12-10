@@ -5,14 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.Properties;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import jakarta.mail.BodyPart;
+import jakarta.mail.Multipart;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +25,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -59,7 +63,7 @@ class OtpServiceImplTest {
     }
 
     @Test
-    void signupStoresOnlyHashedOtpAndPendingSignupData() {
+    void signupStoresOnlyHashedOtpAndPendingSignupData() throws Exception {
         SignUpRequest request = new SignUpRequest();
         request.setName("Asha Student");
         request.setEmail("  ASHA@EXAMPLE.COM ");
@@ -73,8 +77,8 @@ class OtpServiceImplTest {
         when(otpRepository.findTopByEmailOrderByExpiryTimeDesc("asha@example.com"))
                 .thenReturn(Optional.empty());
         when(otpRepository.save(any(Otp.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        doNothing().when(mailSender).send(any(SimpleMailMessage.class));
-
+        when(mailSender.createMimeMessage())
+                .thenReturn(new MimeMessage(Session.getInstance(new Properties())));
         service.sendSignupOtp(request);
 
         ArgumentCaptor<Otp> otpCaptor = ArgumentCaptor.forClass(Otp.class);
@@ -88,11 +92,30 @@ class OtpServiceImplTest {
         assertNotNull(savedOtp.getOtpHash());
         assertEquals(null, savedOtp.getOtp());
 
-        ArgumentCaptor<SimpleMailMessage> mailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        ArgumentCaptor<MimeMessage> mailCaptor = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(mailCaptor.capture());
-        Matcher matcher = OTP_PATTERN.matcher(mailCaptor.getValue().getText());
+        Object mailContent = mailCaptor.getValue().getContent();
+        assertTrue(mailContent instanceof Multipart);
+        String mailText = extractText(mailContent);
+        assertTrue(mailText.contains("CampusConnect"));
+        Matcher matcher = OTP_PATTERN.matcher(mailText);
         assertTrue(matcher.find());
         assertTrue(passwordEncoder.matches(matcher.group(1), savedOtp.getOtpHash()));
+    }
+
+    private static String extractText(Object content) throws Exception {
+        if (content instanceof String text) {
+            return text;
+        }
+        if (content instanceof Multipart multipart) {
+            StringBuilder result = new StringBuilder();
+            for (int i = 0; i < multipart.getCount(); i++) {
+                BodyPart part = multipart.getBodyPart(i);
+                result.append(extractText(part.getContent()));
+            }
+            return result.toString();
+        }
+        return "";
     }
 
     @Test
