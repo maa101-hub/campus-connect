@@ -26,11 +26,24 @@ import org.apache.kafka.clients.admin.NewTopic;
 @EnableKafka
 public class KafkaConfig {
 
+    @Value("${spring.kafka.properties.security.protocol:PLAINTEXT}")
+    private String securityProtocol;
+
+    @Value("${spring.kafka.properties.sasl.mechanism:}")
+    private String saslMechanism;
+
+    @Value("${spring.kafka.properties.sasl.jaas.config:}")
+    private String saslJaasConfig;
+
+    @Value("${spring.kafka.properties.sasl.client.callback.handler.class:}")
+    private String saslCallbackHandler;
+
     @Bean
     public KafkaAdmin kafkaAdmin(
             @Value("${spring.kafka.bootstrap-servers}") String bootstrapServers) {
         Map<String, Object> properties = new HashMap<>();
         properties.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+        applySecurityProperties(properties);
         return new KafkaAdmin(properties);
     }
 
@@ -43,6 +56,7 @@ public class KafkaConfig {
         properties.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         properties.put(ProducerConfig.ACKS_CONFIG, "all");
         properties.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
+        applySecurityProperties(properties);
         return new DefaultKafkaProducerFactory<>(properties);
     }
 
@@ -63,6 +77,7 @@ public class KafkaConfig {
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
         properties.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, true);
+        applySecurityProperties(properties);
         return new DefaultKafkaConsumerFactory<>(properties);
     }
 
@@ -93,5 +108,27 @@ public class KafkaConfig {
     @Bean
     public NewTopic typingTopic(@Value("${app.kafka.topic.typing}") String topic) {
         return TopicBuilder.name(topic).partitions(3).replicas(1).build();
+    }
+
+    /**
+     * Applies optional SASL/IAM settings to every Kafka client created by this
+     * service. Empty optional values are intentionally omitted so the local
+     * PLAINTEXT Docker broker keeps working without production-only settings.
+     */
+    private void applySecurityProperties(Map<String, Object> properties) {
+        putIfPresent(properties, org.apache.kafka.common.config.CommonClientConfigs.SECURITY_PROTOCOL_CONFIG,
+                securityProtocol);
+        putIfPresent(properties, org.apache.kafka.common.config.SaslConfigs.SASL_MECHANISM,
+                saslMechanism);
+        putIfPresent(properties, org.apache.kafka.common.config.SaslConfigs.SASL_JAAS_CONFIG,
+                saslJaasConfig);
+        putIfPresent(properties, org.apache.kafka.common.config.SaslConfigs.SASL_CLIENT_CALLBACK_HANDLER_CLASS,
+                saslCallbackHandler);
+    }
+
+    private void putIfPresent(Map<String, Object> properties, String key, String value) {
+        if (value != null && !value.isBlank()) {
+            properties.put(key, value);
+        }
     }
 }
