@@ -3,13 +3,13 @@ import { motion, useInView } from 'framer-motion';
 import image5 from '../../assets/image5.png';
 
 // ─── Floating particles ────────────────────────────────────────────────────────
-const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
+const PARTICLES = Array.from({ length: 8 }, (_, i) => ({
   id: i,
-  x: `${(i * 7.1 + 3) % 100}%`,
-  y: `${(i * 8.3 + 5) % 90}%`,
+  x: `${(i * 12 + 5) % 95}%`,
+  y: `${(i * 11 + 8) % 85}%`,
   size: (i % 3) + 2,
-  duration: (i % 4) + 5,
-  delay: (i % 5) * 0.8,
+  duration: (i % 4) + 6,
+  delay: (i % 5) * 1,
   color: i % 3 === 0 ? '#9d4edd' : i % 3 === 1 ? '#ff6a00' : '#00c973',
 }));
 
@@ -82,11 +82,11 @@ const Counter = ({ target, suffix, prefix }) => {
 
 // ─── Timeline milestones ───────────────────────────────────────────────────────
 const MILESTONES = [
-  { year: '2022', event: 'Idea born in a college hostel room 🏠' },
-  { year: '2023', event: 'Beta launched at 5 colleges 🚀' },
-  { year: '2024', event: 'Crossed 10k verified students 🎉' },
-  { year: '2025', event: 'Expanded to 200+ colleges across India 🇮🇳' },
-  { year: '2026', event: 'Building the future of campus life ⚡' },
+  { year: '2022', event: 'Idea born in a college hostel room' },
+  { year: '2023', event: 'Beta launched at 5 colleges' },
+  { year: '2024', event: 'Crossed 10k verified students' },
+  { year: '2025', event: 'Expanded to 200+ colleges across India' },
+  { year: '2026', event: 'Building the future of campus life' },
 ];
 
 const TEAM = [
@@ -119,6 +119,7 @@ const TEAM = [
 // ─── Section ───────────────────────────────────────────────────────────────────
 const AboutSection = () => {
   const sectionRef = useRef(null);
+  // eslint-disable-next-line no-unused-vars
   const inView = useInView(sectionRef, { once: true, amount: 0.1 });
   const [activeTab, setActiveTab] = useState('mission');
 
@@ -297,7 +298,7 @@ const AboutSection = () => {
           }}
         >
           <p style={{ margin: 0, fontFamily: "'Manrope',sans-serif", fontWeight: 600, fontSize: 13, color: '#fff', lineHeight: 1.4 }}>
-            "Why isn't there an Instagram for college?" 🤔
+            "Why isn't there an Instagram for college?"
           </p>
           <div style={{ position: 'absolute', bottom: -8, right: 24, width: 16, height: 16, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(157,78,221,0.35)', borderTop: 'none', borderRight: 'none', transform: 'rotate(-45deg)' }} />
         </motion.div>
@@ -343,7 +344,7 @@ const AboutSection = () => {
           className="about-hero-grid"
           style={{
             position: 'relative', zIndex: 10,
-            width: '100%', maxWidth: '1440px', margin: '0 auto',
+            width: '100%', margin: '0 auto',
             padding: 'clamp(120px,12vh,160px) clamp(24px,8vw,100px) 0',
             display: 'grid',
             gridTemplateColumns: '1fr',
@@ -458,7 +459,7 @@ const AboutSection = () => {
                     transition: 'all 0.25s ease',
                   }}
                 >
-                  {tab === 'mission' ? '🎯 Mission' : tab === 'timeline' ? '🕐 Timeline' : '👥 Our Team'}
+                  {tab === 'mission' ? 'Mission' : tab === 'timeline' ? 'Timeline' : 'Our Team'}
                 </button>
               ))}
             </motion.div>
@@ -648,7 +649,7 @@ const AboutSection = () => {
           transition={{ duration: 0.6 }}
           style={{ fontFamily: "'Manrope',sans-serif", fontWeight: 300, fontSize: 'clamp(14px,1.4vw,18px)', color: 'rgba(255,255,255,0.5)', maxWidth: 520, margin: 0, lineHeight: 1.7 }}
         >
-          Built by students, for students — with ❤️ from Bangalore. We're a small team with a big mission: make every campus feel like home.
+          Built by students, for students — with love from Bangalore. We're a small team with a big mission: make every campus feel like home.
         </motion.p>
 
         <motion.div

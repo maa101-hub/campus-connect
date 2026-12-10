@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import CampusConnectHero from './components/CampusConnectHero';
 import Dashboard from './pages/Dashboard';
 import NotFound from './pages/NotFound';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import useAuthStore from './store/authStore';
 import { ToastProvider } from './components/ui/Toast';
 
@@ -25,6 +26,7 @@ const Splash = ({ onDone }) => {
         background: '#0a0010',
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', gap: '20px',
+        minHeight: '100dvh',
       }}
     >
       {/* Logo mark */}
@@ -83,30 +85,55 @@ function App() {
   }
 
   return (
-    <ToastProvider>
-      <Router>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key="app"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5 }}
-            style={{ width: '100%', minHeight: '100vh' }}
-          >
-            <Routes>
-              <Route path="/" element={<CampusConnectHero />} />
-              <Route 
-                path="/dashboard" 
-                element={
-                  isAuthenticated ? <Dashboard /> : <Navigate to="/" replace />
-                } 
-              />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </motion.div>
-        </AnimatePresence>
-      </Router>
-    </ToastProvider>
+    <ErrorBoundary>
+      <ToastProvider>
+        {/* Skip to content — accessibility */}
+        <a
+          href="#main-content"
+          style={{
+            position: 'absolute',
+            top: '-100px',
+            left: '16px',
+            zIndex: 9999,
+            padding: '12px 24px',
+            background: '#7C3AED',
+            color: '#fff',
+            borderRadius: '8px',
+            fontWeight: 600,
+            fontSize: '14px',
+            textDecoration: 'none',
+            transition: 'top 0.2s ease',
+          }}
+          onFocus={(e) => { e.currentTarget.style.top = '16px'; }}
+          onBlur={(e) => { e.currentTarget.style.top = '-100px'; }}
+        >
+          Skip to main content
+        </a>
+        <Router>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key="app"
+              id="main-content"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5 }}
+              style={{ width: '100%', minHeight: '100vh' }}
+            >
+              <Routes>
+                <Route path="/" element={<CampusConnectHero />} />
+                <Route 
+                  path="/dashboard" 
+                  element={
+                    isAuthenticated ? <Dashboard /> : <Navigate to="/" replace />
+                  } 
+                />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </motion.div>
+          </AnimatePresence>
+        </Router>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }
 

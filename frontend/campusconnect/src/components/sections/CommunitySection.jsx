@@ -3,13 +3,13 @@ import { motion, useInView } from 'framer-motion';
 import girl2Img from '../../assets/image2.png';
 
 // ─── Floating particles (same as HeroSection) ─────────────────────────────────
-const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
+const PARTICLES = Array.from({ length: 8 }, (_, i) => ({
   id: i,
-  x: `${(i * 6.3 + 5) % 100}%`,
-  y: `${(i * 8.1 + 10) % 90}%`,
+  x: `${(i * 11 + 5) % 95}%`,
+  y: `${(i * 10 + 10) % 85}%`,
   size: (i % 3) + 2,
-  duration: (i % 4) + 5,
-  delay: (i % 5) * 0.8,
+  duration: (i % 4) + 6,
+  delay: (i % 5) * 1,
   color: i % 3 === 0 ? '#9d4edd' : i % 3 === 1 ? '#ff6a00' : '#00c973',
 }));
 
@@ -33,7 +33,7 @@ const posts = [
   },
   {
     id: 3,
-    text: 'Today Is Trending 😊',
+    text: 'Today Is Trending',
     meta: <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ display: 'inline', marginRight: '4px' }}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> 1.2k views</>,
     top: '68%',
     right: '12%',
@@ -112,6 +112,7 @@ const PostCard = ({ post }) => (
 // ─── Section ──────────────────────────────────────────────────────────────────
 const CommunitySection = () => {
   const sectionRef = useRef(null);
+  // eslint-disable-next-line no-unused-vars
   const isInView = useInView(sectionRef, { once: true, amount: 0.15 });
 
   return (
