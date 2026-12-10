@@ -1,0 +1,13 @@
+{
+  "name": "campus-connect",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm install",
+    "build": "npm run build",
+    "output_directory": "dist",
+    "root_directory": "frontend/campusconnect"
+  }
+}
