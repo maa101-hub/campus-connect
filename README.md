@@ -288,3 +288,11 @@ If you like this project, give it a star on GitHub!
 ---
 
 *Building something impactful, one commit at a time.*
+
+## Current runtime notes
+
+- User-service real-time events use Apache Kafka topics for messages, notifications, read receipts, and typing events.
+- Kafka is available in Docker on `localhost:9094`; containers connect to `kafka:9092`.
+- Browser authentication uses an HttpOnly `access_token` cookie. The frontend must use the same origin or a correctly configured credentialed CORS origin.
+- Notification endpoints derive the user from the authenticated session; they no longer accept `userId` query parameters.
+- Keep `JPA_DDL_AUTO=update` only for local development. Use `JPA_DDL_AUTO=validate` with database migrations in production.

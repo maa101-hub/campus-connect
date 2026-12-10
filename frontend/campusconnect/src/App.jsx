@@ -72,13 +72,13 @@ const Splash = ({ onDone }) => {
 // ─── App ─────────────────────────────────────────────────────────────────────
 function App() {
   const [ready, setReady] = useState(false);
-  const { isAuthenticated, checkAuth } = useAuthStore();
+  const { isAuthenticated, authChecked, checkAuth } = useAuthStore();
 
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
 
-  if (!ready) {
+  if (!ready || !authChecked) {
     return <Splash key="splash" onDone={() => setReady(true)} />;
   }
 

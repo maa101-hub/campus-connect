@@ -2,19 +2,28 @@ package com.campus.userservice.service;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.campus.userservice.entity.Notification;
 import com.campus.userservice.entity.NotificationType;
+import com.campus.userservice.event.NotificationEvent;
+import com.campus.userservice.event.RealtimeEventPublisher;
+import com.campus.userservice.exception.BadRequestException;
 import com.campus.userservice.repository.NotificationRepository;
 
 @Service
 public class NotificationService {
 
-    @Autowired
-    private NotificationRepository notificationRepository;
+    private final NotificationRepository notificationRepository;
+    private final RealtimeEventPublisher realtimeEventPublisher;
+
+    public NotificationService(
+            NotificationRepository notificationRepository,
+            RealtimeEventPublisher realtimeEventPublisher) {
+        this.notificationRepository = notificationRepository;
+        this.realtimeEventPublisher = realtimeEventPublisher;
+    }
 
     public Notification createNotification(Long recipientId, Long actorId, String actorName,
                                            NotificationType type, String message, Long referenceId) {
@@ -27,7 +36,10 @@ public class NotificationService {
         notification.setReferenceId(referenceId);
         notification.setRead(false);
 
-        return notificationRepository.save(notification);
+        Notification saved = notificationRepository.save(notification);
+        realtimeEventPublisher.publishNotification(
+                new NotificationEvent(saved.getRecipientId(), saved));
+        return saved;
     }
 
     public List<Notification> getNotifications(Long userId) {
@@ -43,10 +55,11 @@ public class NotificationService {
         notificationRepository.markAllAsRead(userId);
     }
 
-    public void markAsRead(Long notificationId) {
-        notificationRepository.findById(notificationId).ifPresent(n -> {
-            n.setRead(true);
-            notificationRepository.save(n);
-        });
+    public void markAsRead(Long notificationId, Long recipientId) {
+        Notification notification = notificationRepository.findById(notificationId)
+                .filter(n -> recipientId.equals(n.getRecipientId()))
+                .orElseThrow(() -> new BadRequestException("Notification not found"));
+        notification.setRead(true);
+        notificationRepository.save(notification);
     }
 }

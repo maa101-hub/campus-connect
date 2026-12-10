@@ -38,9 +38,9 @@ const postService = {
   },
 
   // Toggle like on a post
-  toggleLike: async (postId, userId) => {
+  toggleLike: async (postId) => {
     try {
-      const response = await api.post(`/api/posts/${postId}/like?userId=${userId}`);
+      const response = await api.post(`/api/posts/${postId}/like`);
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;

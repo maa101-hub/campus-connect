@@ -1,10 +1,15 @@
 package com.campus.postservice.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 public class AddCommentRequest {
 
     private Long userId;
     private String username;
-    private String content;
+	@NotBlank
+	@Size(max = 500)
+	private String content;
 	public Long getUserId() {
 		return userId;
 	}

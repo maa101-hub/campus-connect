@@ -4,8 +4,9 @@ import userService from '../api/userService';
 
 const useAuthStore = create((set, get) => ({
   user: null,
-  token: localStorage.getItem('token') || null,
-  isAuthenticated: !!localStorage.getItem('token'),
+  token: null,
+  isAuthenticated: false,
+  authChecked: false,
   isLoading: false,
   error: null,
 
@@ -17,9 +18,10 @@ const useAuthStore = create((set, get) => ({
     try {
       const response = await userService.getMe();
       if (response.success) {
-        set({ user: response.data });
+        set({ user: response.data, isAuthenticated: true });
       }
     } catch (err) {
+      set({ user: null, isAuthenticated: false });
       console.error('Failed to fetch user profile:', err);
     }
   },
@@ -29,9 +31,7 @@ const useAuthStore = create((set, get) => ({
     try {
       const response = await authService.login(credentials);
       if (response.success) {
-        const token = response.data.token;
-        localStorage.setItem('token', token);
-        set({ token, isAuthenticated: true, isLoading: false });
+        set({ token: null, isAuthenticated: true, isLoading: false });
         // Fetch user profile immediately after login
         await get().fetchUser();
         return { success: true };
@@ -62,9 +62,14 @@ const useAuthStore = create((set, get) => ({
     }
   },
 
-  logout: () => {
-    localStorage.removeItem('token');
-    set({ user: null, token: null, isAuthenticated: false });
+  logout: async () => {
+    try {
+      await authService.logout();
+    } catch (err) {
+      console.error('Logout request failed:', err);
+    } finally {
+      set({ user: null, token: null, isAuthenticated: false, authChecked: true });
+    }
   },
 
   verifyOtp: async (email, otp) => {
@@ -85,16 +90,11 @@ const useAuthStore = create((set, get) => ({
   },
 
   checkAuth: async () => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      set({ isAuthenticated: false, user: null });
-      return;
-    }
-    set({ isAuthenticated: true });
-    // Fetch user profile if we have a token but no user data
-    if (!get().user) {
-      await get().fetchUser();
-    }
+    // Remove legacy bearer tokens from the pre-cookie authentication flow.
+    localStorage.removeItem('token');
+    set({ isLoading: true, authChecked: false });
+    await get().fetchUser();
+    set({ isLoading: false, authChecked: true });
   },
 
   updateUser: (userData) => {

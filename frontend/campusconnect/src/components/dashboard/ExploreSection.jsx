@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Compass, Search, Users, TrendingUp, Hash, Filter } from 'lucide-react';
 import postService from '../../api/postService';
+import { resolveApiUrl } from '../../api/axios';
 
 const CATEGORIES = [
   { id: 'all', label: 'All', icon: Compass },
@@ -179,7 +180,7 @@ const ExploreSection = ({ user }) => {
               >
                 {post.imageUrl ? (
                   <img
-                    src={`http://localhost:8095${post.imageUrl}`}
+                    src={resolveApiUrl(post.imageUrl)}
                     style={{ width: '100%', height: 140, objectFit: 'cover' }}
                     alt=""
                   />

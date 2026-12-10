@@ -1,18 +1,14 @@
 package com.campus.postservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class CreatePostRequest {
 
-    @NotNull
     private Long userId;
 
-    @NotBlank
     private String username;
 
-    @NotBlank
     private String collegeName;
 
     @NotBlank

@@ -1,6 +1,5 @@
 package com.campus.postservice.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -25,13 +24,24 @@ import java.util.List;
 import java.util.Optional;
 
 import org.slf4j.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 @Service
 public class PostServiceImpl implements PostService {
 
-    @Autowired private  PostRepository postRepository;
-    @Autowired private CommentRepository commentRepository;
-    @Autowired private PostLikeRepository postLikeRepository;
+    private final PostRepository postRepository;
+    private final CommentRepository commentRepository;
+    private final PostLikeRepository postLikeRepository;
     private static final Logger log = LoggerFactory.getLogger(PostServiceImpl.class);
+
+    public PostServiceImpl(
+            PostRepository postRepository,
+            CommentRepository commentRepository,
+            PostLikeRepository postLikeRepository) {
+        this.postRepository = postRepository;
+        this.commentRepository = commentRepository;
+        this.postLikeRepository = postLikeRepository;
+    }
 
     @Override
     public PostResponse createPost(CreatePostRequest request) {
@@ -95,9 +105,10 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override
-    public void deletePost(Long postId) {
+    public void deletePost(Long postId, Long requesterId) {
         log.info("Delete request received for postId: {}", postId);
         Post post = postRepository.findById(postId).orElseThrow(() -> new RuntimeException("Post not found"));
+        requireOwner(post, requesterId);
         if (!post.getActive()) throw new RuntimeException("Post already deleted");
         post.setActive(false);
         postRepository.save(post);
@@ -105,13 +116,20 @@ public class PostServiceImpl implements PostService {
     }
 
     @Override 
-    public void updatePost(Long postId, UpdatePostRequest request) {
+    public void updatePost(Long postId, UpdatePostRequest request, Long requesterId) {
 		log.info("Update request received for postId: {}", postId);
 		Post post = postRepository.findById(postId).orElseThrow(() -> new RuntimeException("Post not found"));
+		requireOwner(post, requesterId);
 		if (!post.getActive()) throw new RuntimeException("Cannot update deleted post");
 		post.setContent(request.getContent());
 		postRepository.save(post);
 		log.info("Post updated successfully. postId: {}", postId);
+    }
+
+    private void requireOwner(Post post, Long requesterId) {
+        if (requesterId == null || !requesterId.equals(post.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only manage your own posts");
+        }
     }
 
     @Override

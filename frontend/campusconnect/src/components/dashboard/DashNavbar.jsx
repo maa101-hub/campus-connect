@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Bell, MessageSquare, Sun, Moon, ChevronDown, LogOut, User, Settings, X, FileText, Users, Loader } from 'lucide-react';
+import SockJS from 'sockjs-client';
+import { Client } from '@stomp/stompjs';
 import useThemeStore from '../../store/themeStore';
 import postService from '../../api/postService';
 import userService from '../../api/userService';
 import notificationService from '../../api/notificationService';
+import { resolveApiUrl } from '../../api/axios';
 
 const DashNavbar = ({ user, onLogout, onNavigate }) => {
   const { theme, toggleTheme } = useThemeStore();
@@ -35,11 +38,41 @@ const DashNavbar = ({ user, onLogout, onNavigate }) => {
     }
   }, [user?.id]);
 
+  // Kafka-backed notifications arrive through the WebSocket consumer in real time.
+  useEffect(() => {
+    if (!user?.id) return undefined;
+
+    const socket = new SockJS(resolveApiUrl('/ws'));
+    const stompClient = new Client({
+      webSocketFactory: () => socket,
+      reconnectDelay: 5000,
+      onConnect: () => {
+        stompClient.subscribe(`/topic/notifications/${user.id}`, (frame) => {
+          if (!frame.body) return;
+          const notification = JSON.parse(frame.body);
+          setNotifications(prev => [
+            notification,
+            ...prev.filter(item => item.id !== notification.id),
+          ].slice(0, 50));
+          if (!notification.isRead) {
+            setUnreadCount(count => count + 1);
+          }
+        });
+      },
+      onStompError: (frame) => {
+        console.error('[WS] Notification subscription failed:', frame);
+      },
+    });
+
+    stompClient.activate();
+    return () => { stompClient.deactivate(); };
+  }, [user?.id]);
+
   const fetchNotifications = async () => {
     if (!user?.id) return;
     setLoadingNotifs(true);
     try {
-      const res = await notificationService.getNotifications(user.id);
+      const res = await notificationService.getNotifications();
       if (res.success) setNotifications(res.data || []);
     } catch (err) {
       // Silently fail — notifications are non-critical
@@ -52,7 +85,7 @@ const DashNavbar = ({ user, onLogout, onNavigate }) => {
   const fetchUnreadCount = async () => {
     if (!user?.id) return;
     try {
-      const res = await notificationService.getUnreadCount(user.id);
+      const res = await notificationService.getUnreadCount();
       if (res.success) setUnreadCount(res.data?.count || 0);
     } catch (err) {
       // silent
@@ -62,7 +95,7 @@ const DashNavbar = ({ user, onLogout, onNavigate }) => {
   const handleMarkAllRead = async () => {
     if (!user?.id) return;
     try {
-      await notificationService.markAllAsRead(user.id);
+      await notificationService.markAllAsRead();
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
       setUnreadCount(0);
     } catch (err) {

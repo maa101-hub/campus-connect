@@ -4,11 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import com.campus.userservice.dto.*;
 import com.campus.userservice.entity.*;
@@ -17,54 +14,39 @@ import com.campus.userservice.exception.DuplicateResourceException;
 import com.campus.userservice.repository.UserRepository;
 import com.campus.userservice.repository.MessageRepository;
 import com.campus.userservice.security.JwtUtil;
+import com.campus.userservice.event.MessageEvent;
+import com.campus.userservice.event.ReadReceiptEvent;
+import com.campus.userservice.event.RealtimeEventPublisher;
 
 @Service
 public class UserServiceImpl implements UserService {
 
-	@Autowired
-	private UserRepository userRepository;
-	@Autowired
-	private BCryptPasswordEncoder passwordEncoder;
-	@Autowired
-	private OtpService otpService;
-	@Autowired
-	private JwtUtil jwtUtil;
-	@Autowired
-	private MessageRepository messageRepository;
+	private final UserRepository userRepository;
+	private final BCryptPasswordEncoder passwordEncoder;
+	private final OtpService otpService;
+	private final JwtUtil jwtUtil;
+	private final MessageRepository messageRepository;
+	private final RealtimeEventPublisher realtimeEventPublisher;
 
-	private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
-
-	@Override
-	public User registerUser(SignUpRequest request) {
-		log.info("Registering user with email: {}", request.getEmail());
-		if (userRepository.existsByEmail(request.getEmail())) {
-			throw new DuplicateResourceException("Email already exists");
-		}
-		if (userRepository.existsByUsername(request.getUsername())) {
-			throw new DuplicateResourceException("Username already exists");
-		}
-
-		User user = new User();
-		user.setName(request.getName());
-		user.setEmail(request.getEmail());
-		user.setUsername(request.getUsername());
-		user.setPassword(passwordEncoder.encode(request.getPassword()));
-		user.setCollegeId(request.getCollegeId());
-		user.setCollegeName(request.getCollegeName());
-		user.setVerificationStatus(VerificationStatus.PENDING);
-		user.setEmailVerified(false);
-		user.setRole(Role.USER);
-		user.setCreatedAt(LocalDateTime.now());
-		user.setUpdatedAt(LocalDateTime.now());
-
-		User savedUser = userRepository.save(user);
-		otpService.sendOtp(user.getEmail());
-		return savedUser;
+	public UserServiceImpl(
+			UserRepository userRepository,
+			BCryptPasswordEncoder passwordEncoder,
+			OtpService otpService,
+			JwtUtil jwtUtil,
+			MessageRepository messageRepository,
+			RealtimeEventPublisher realtimeEventPublisher) {
+		this.userRepository = userRepository;
+		this.passwordEncoder = passwordEncoder;
+		this.otpService = otpService;
+		this.jwtUtil = jwtUtil;
+		this.messageRepository = messageRepository;
+		this.realtimeEventPublisher = realtimeEventPublisher;
 	}
 
 	@Override
 	public LoginResponse loginUser(LoginRequest request) {
-		User user = userRepository.findByEmail(request.getEmail())
+		String email = normalizeEmail(request.getEmail());
+		User user = userRepository.findByEmail(email)
 				.orElseThrow(() -> new BadRequestException("Invalid email or password"));
 
 		if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
@@ -74,7 +56,11 @@ public class UserServiceImpl implements UserService {
 			throw new BadRequestException("Email not verified");
 		}
 
-		String token = jwtUtil.generateToken(user.getEmail());
+		String token = jwtUtil.generateToken(
+				user.getEmail(),
+				user.getId(),
+				user.getUsername(),
+				user.getCollegeName());
 		LoginResponse response = new LoginResponse();
 		response.setToken(token);
 		return response;
@@ -82,15 +68,19 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public UserResponse getCurrentUser(String email) {
-		User user = userRepository.findByEmail(email)
+		User user = userRepository.findByEmail(normalizeEmail(email))
 				.orElseThrow(() -> new BadRequestException("User not found"));
 		return mapToResponse(user);
 	}
 
 	@Override
 	public UserResponse updateProfile(String email, UpdateProfileRequest request) {
-		User user = userRepository.findByEmail(email)
+		User user = userRepository.findByEmail(normalizeEmail(email))
 				.orElseThrow(() -> new BadRequestException("User not found"));
+		if (!request.getUsername().equals(user.getUsername())
+				&& userRepository.existsByUsername(request.getUsername())) {
+			throw new DuplicateResourceException("Username already exists");
+		}
 		user.setName(request.getName());
 		user.setUsername(request.getUsername());
 		user.setBio(request.getBio());
@@ -104,7 +94,7 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public void changePassword(String email, ChangePasswordRequest request) {
-		User user = userRepository.findByEmail(email)
+		User user = userRepository.findByEmail(normalizeEmail(email))
 				.orElseThrow(() -> new BadRequestException("User not found"));
 		if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
 			throw new BadRequestException("Old password does not match");
@@ -115,17 +105,19 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public void forgotPassword(String email) {
-		if (!userRepository.existsByEmail(email)) {
+		String normalizedEmail = normalizeEmail(email);
+		if (!userRepository.existsByEmail(normalizedEmail)) {
 			throw new BadRequestException("User not found");
 		}
-		otpService.sendOtp(email);
+		otpService.sendOtp(normalizedEmail);
 	}
 
 	@Override
 	public void resetPassword(ResetPasswordRequest request) {
-		User user = userRepository.findByEmail(request.getEmail())
+		String normalizedEmail = normalizeEmail(request.getEmail());
+		User user = userRepository.findByEmail(normalizedEmail)
 				.orElseThrow(() -> new BadRequestException("User not found"));
-		otpService.verifyOtp(request.getEmail(), request.getOtp());
+		otpService.verifyOtp(normalizedEmail, request.getOtp());
 		user.setPassword(passwordEncoder.encode(request.getNewPassword()));
 		userRepository.save(user);
 	}
@@ -133,26 +125,23 @@ public class UserServiceImpl implements UserService {
 	@Override
 	public List<UserResponse> getCollegeUsers(String collegeName) {
 		return userRepository.findByCollegeName(collegeName).stream()
-				.filter(User::isEmailVerified)
+				.filter(user -> user != null && user.isEmailVerified())
 				.map(this::mapToResponse)
 				.collect(Collectors.toList());
 	}
 
 	@Override
 	public UserResponse updateProfilePhoto(String email, String photoUrl) {
-		User user = userRepository.findByEmail(email)
+		User user = userRepository.findByEmail(normalizeEmail(email))
 				.orElseThrow(() -> new BadRequestException("User not found"));
 		user.setProfilePhotoUrl(photoUrl);
 		user.setUpdatedAt(LocalDateTime.now());
 		return mapToResponse(userRepository.save(user));
 	}
 
-	@Autowired
-	private org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
-
 	@Override
 	public MessageResponse sendMessage(String senderEmail, SendMessageRequest request) {
-		User sender = userRepository.findByEmail(senderEmail)
+		User sender = userRepository.findByEmail(normalizeEmail(senderEmail))
 				.orElseThrow(() -> new BadRequestException("Sender not found"));
 		
 		Message message = new Message();
@@ -163,15 +152,15 @@ public class UserServiceImpl implements UserService {
 		Message saved = messageRepository.save(message);
 		MessageResponse response = mapToMessageResponse(saved);
 		
-		// Broadcast to recipient over WebSocket
-		messagingTemplate.convertAndSend("/topic/messages/" + request.getRecipientId(), response);
+		// Kafka fans the event out to every user-service instance that owns a WebSocket connection.
+		realtimeEventPublisher.publishMessage(new MessageEvent(saved.getRecipientId(), response));
 		
 		return response;
 	}
 
 	@Override
 	public List<MessageResponse> getConversation(String email, Long otherUserId) {
-		User user = userRepository.findByEmail(email)
+		User user = userRepository.findByEmail(normalizeEmail(email))
 				.orElseThrow(() -> new BadRequestException("User not found"));
 		
 		return messageRepository.findConversation(user.getId(), otherUserId).stream()
@@ -181,7 +170,7 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public List<UserResponse> getContacts(String email) {
-		User user = userRepository.findByEmail(email)
+		User user = userRepository.findByEmail(normalizeEmail(email))
 				.orElseThrow(() -> new BadRequestException("User not found"));
 		
 		List<Long> contactIds = messageRepository.findContactIds(user.getId());
@@ -193,7 +182,7 @@ public class UserServiceImpl implements UserService {
 	@Override
 	@org.springframework.transaction.annotation.Transactional
 	public void markAsRead(String readerEmail, Long senderId) {
-		User reader = userRepository.findByEmail(readerEmail)
+		User reader = userRepository.findByEmail(normalizeEmail(readerEmail))
 				.orElseThrow(() -> new BadRequestException("User not found"));
 		// Mark all unread messages FROM senderId TO reader as read
 		int updated = messageRepository.markMessagesAsRead(senderId, reader.getId());
@@ -203,7 +192,8 @@ public class UserServiceImpl implements UserService {
 			receipt.put("type", "READ_RECEIPT");
 			receipt.put("readBy", reader.getId());
 			receipt.put("conversationWith", reader.getId());
-			messagingTemplate.convertAndSend("/topic/messages/" + senderId, (Object) receipt);
+			realtimeEventPublisher.publishReadReceipt(
+					new ReadReceiptEvent(senderId, reader.getId(), reader.getId()));
 		}
 	}
 
@@ -226,14 +216,12 @@ public class UserServiceImpl implements UserService {
 		return r;
 	}
 
-	// Helper methods for profile photo upload
-	public User getUserByEmail(String email) {
-		return userRepository.findByEmail(email)
-				.orElseThrow(() -> new BadRequestException("User not found"));
-	}
-
-	public User saveUser(User user) {
-		return userRepository.save(user);
+	private String normalizeEmail(String email) {
+		String normalized = email == null ? "" : email.trim().toLowerCase(java.util.Locale.ROOT);
+		if (normalized.isBlank()) {
+			throw new BadRequestException("Email is required");
+		}
+		return normalized;
 	}
 
 	private MessageResponse mapToMessageResponse(Message m) {

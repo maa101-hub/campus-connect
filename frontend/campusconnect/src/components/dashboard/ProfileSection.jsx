@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import postService from '../../api/postService';
 import userService from '../../api/userService';
+import { resolveApiUrl } from '../../api/axios';
 import useAuthStore from '../../store/authStore';
 import { useToast } from '../ui/Toast';
 
@@ -125,7 +126,7 @@ const ProfileSection = ({ user }) => {
           >
             {user?.profilePhotoUrl ? (
               <img 
-                src={`http://localhost:8095${user.profilePhotoUrl}`} 
+                src={resolveApiUrl(user.profilePhotoUrl)}
                 alt={user.name}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 26 }}
               />
@@ -255,7 +256,7 @@ const ProfileSection = ({ user }) => {
                     }}
                   >
                     {post.imageUrl ? (
-                      <img src={`http://localhost:8095${post.imageUrl}`} style={{ width: '100%', height: 180, objectFit: 'cover' }} />
+                      <img src={resolveApiUrl(post.imageUrl)} style={{ width: '100%', height: 180, objectFit: 'cover' }} />
                     ) : (
                       <div style={{ 
                         height: 180, background: 'var(--bg-tertiary)', 

@@ -13,10 +13,6 @@ const authService = {
   login: async (credentials) => {
     try {
       const response = await api.post('/api/auth/login', credentials);
-      // Save token if successful
-      if (response.data.success && response.data.data.token) {
-        localStorage.setItem('token', response.data.data.token);
-      }
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -25,7 +21,7 @@ const authService = {
 
   sendOtp: async (email) => {
     try {
-      const response = await api.post(`/api/auth/send-otp?email=${email}`);
+      const response = await api.post(`/api/auth/send-otp?email=${encodeURIComponent(email)}`);
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -34,15 +30,22 @@ const authService = {
 
   verifyOtp: async (email, otp) => {
     try {
-      const response = await api.post(`/api/auth/verify-otp?email=${email}&otp=${otp}`);
+      const response = await api.post(
+        `/api/auth/verify-otp?email=${encodeURIComponent(email)}&otp=${encodeURIComponent(otp)}`
+      );
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
     }
   },
 
-  logout: () => {
-    localStorage.removeItem('token');
+  logout: async () => {
+    try {
+      const response = await api.post('/api/auth/logout');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
   }
 };
 

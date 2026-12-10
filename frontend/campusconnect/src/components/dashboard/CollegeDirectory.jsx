@@ -41,7 +41,7 @@ const CollegeDirectory = ({ user, onMessageUser }) => {
     const ids = {};
     for (const u of usersList) {
       try {
-        const res = await connectionService.getStatus(user.id, u.id);
+        const res = await connectionService.getStatus(u.id);
         if (res.success) {
           statuses[u.id] = res.data.status;
           ids[u.id] = res.data.connectionId;
@@ -57,7 +57,7 @@ const CollegeDirectory = ({ user, onMessageUser }) => {
   const handleConnect = async (targetUserId) => {
     setPendingActions(prev => ({ ...prev, [targetUserId]: true }));
     try {
-      const res = await connectionService.sendRequest(user.id, targetUserId);
+      const res = await connectionService.sendRequest(targetUserId);
       if (res.success) {
         // Instant UI update
         setConnectionStatuses(prev => ({ ...prev, [targetUserId]: 'PENDING_SENT' }));
@@ -80,7 +80,7 @@ const CollegeDirectory = ({ user, onMessageUser }) => {
     }
     setPendingActions(prev => ({ ...prev, [targetUserId]: true }));
     try {
-      const res = await connectionService.acceptRequest(connId, user.id);
+      const res = await connectionService.acceptRequest(connId);
       if (res.success) {
         // Instant UI update
         setConnectionStatuses(prev => ({ ...prev, [targetUserId]: 'ACCEPTED' }));

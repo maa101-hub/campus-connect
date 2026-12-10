@@ -14,8 +14,8 @@ public interface PostService {
 	PagedResponse<PostResponse> getFeed(Long currentUserId, int page, int size);
 	void addComment(Long postId, AddCommentRequest request);
 	List<CommentResponse> getComments(Long postId);
-	void deletePost(Long postId);
-	void updatePost(Long postId, UpdatePostRequest request);
+	void deletePost(Long postId, Long requesterId);
+	void updatePost(Long postId, UpdatePostRequest request, Long requesterId);
 	String toggleLike(Long postId, Long userId);
 	PagedResponse<PostResponse> getCollegeFeed(
 			Long currentUserId,

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, MessageCircle, Share2, Bookmark, Image, Video, Smile, Send, Loader, Link2, Copy } from 'lucide-react';
 import postService from '../../api/postService';
+import { resolveApiUrl } from '../../api/axios';
 import { useToast } from '../ui/Toast';
 
 // Helper: time ago
@@ -82,7 +83,7 @@ const PostCard = ({ post, index, user }) => {
   const handleLike = async () => {
     if (!user?.id) return;
     try {
-      await postService.toggleLike(post.id, user.id);
+      await postService.toggleLike(post.id);
       setLiked(!liked);
       setLikeCount(c => liked ? c - 1 : c + 1);
     } catch (err) {
@@ -109,8 +110,6 @@ const PostCard = ({ post, index, user }) => {
     if (!newComment.trim() || !user?.id) return;
     try {
       await postService.addComment(post.id, {
-        userId: user.id,
-        username: user.username,
         content: newComment.trim()
       });
       setNewComment('');
@@ -154,12 +153,21 @@ const PostCard = ({ post, index, user }) => {
       <div className="post-content">{post.content}</div>
 
       {post.imageUrl && (
-        <img 
-          className="post-image" 
-          src={post.imageUrl.startsWith('/') ? `http://localhost:8095${post.imageUrl}` : post.imageUrl} 
-          alt="Post" 
-          loading="lazy" 
-        />
+        /\.(mp4|webm|mov)$/i.test(post.imageUrl) ? (
+          <video
+            className="post-image"
+            src={resolveApiUrl(post.imageUrl)}
+            controls
+            aria-label="Post video"
+          />
+        ) : (
+          <img
+            className="post-image"
+            src={resolveApiUrl(post.imageUrl)}
+            alt="Post attachment"
+            loading="lazy"
+          />
+        )
       )}
 
       <div className="post-engagement">
@@ -288,6 +296,7 @@ const FeedSection = ({ user }) => {
   const [hasMore, setHasMore] = useState(true);
   const fileInputRef = useRef(null);
   const loadMoreRef = useRef(null);
+  const toast = useToast();
 
   const PAGE_SIZE = 10;
   const initials = user?.name ? user.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) : 'SC';
@@ -352,11 +361,29 @@ const FeedSection = ({ user }) => {
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      setSelectedFile(file);
-      setFilePreview(URL.createObjectURL(file));
-      setShowCompose(true);
+    if (!file) return;
+    const isSupported = file.type.startsWith('image/') || file.type.startsWith('video/');
+    if (!isSupported) {
+      toast.error('Please choose an image or video file.');
+      e.target.value = '';
+      return;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('File must be 10 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    if (filePreview) URL.revokeObjectURL(filePreview);
+    setSelectedFile(file);
+    setFilePreview(URL.createObjectURL(file));
+    setShowCompose(true);
+  };
+
+  const clearSelectedFile = () => {
+    if (filePreview) URL.revokeObjectURL(filePreview);
+    setSelectedFile(null);
+    setFilePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleCreatePost = async () => {
@@ -372,17 +399,13 @@ const FeedSection = ({ user }) => {
       }
 
       const postData = {
-        userId: user.id,
-        username: user.username,
-        collegeName: user.collegeName,
         content: newPostContent.trim(),
         imageUrl: imageUrl,
       };
       const res = await postService.createPost(postData);
       if (res.success) {
         setNewPostContent('');
-        setSelectedFile(null);
-        setFilePreview(null);
+        clearSelectedFile();
         setShowCompose(false);
         // Refresh feed from the beginning
         setPosts([]);
@@ -437,13 +460,22 @@ const FeedSection = ({ user }) => {
               exit={{ opacity: 0, height: 0 }}
               style={{ padding: '0 20px 16px 20px', position: 'relative' }}
             >
-              <img 
-                src={filePreview} 
-                alt="Preview" 
-                style={{ width: '100%', borderRadius: 12, maxHeight: 300, objectFit: 'cover' }} 
-              />
+              {selectedFile?.type.startsWith('video/') ? (
+                <video
+                  src={filePreview}
+                  controls
+                  aria-label="Selected video preview"
+                  style={{ width: '100%', borderRadius: 12, maxHeight: 300, objectFit: 'cover' }}
+                />
+              ) : (
+                <img
+                  src={filePreview}
+                  alt="Selected image preview"
+                  style={{ width: '100%', borderRadius: 12, maxHeight: 300, objectFit: 'cover' }}
+                />
+              )}
               <button 
-                onClick={() => { setSelectedFile(null); setFilePreview(null); }}
+                onClick={clearSelectedFile}
                 style={{ 
                   position: 'absolute', top: 10, right: 30, 
                   background: 'rgba(0,0,0,0.5)', color: '#fff', 

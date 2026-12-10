@@ -56,7 +56,7 @@ const EyeIcon = ({ open }) => open ? (
 );
 
 // ─── FormInput with optional eye toggle ───────────────────────────────────────
-const FormInput = ({ id, type = 'text', placeholder, value, onChange, error }) => {
+const FormInput = ({ id, type = 'text', placeholder, value, onChange, error, inputMode, maxLength, autoComplete }) => {
   const [focused, setFocused] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
   const isPassword = type === 'password';
@@ -67,6 +67,12 @@ const FormInput = ({ id, type = 'text', placeholder, value, onChange, error }) =
         id={id}
         type={isPassword && showPwd ? 'text' : type}
         placeholder={placeholder}
+        aria-label={placeholder}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
+        inputMode={inputMode}
+        maxLength={maxLength}
+        autoComplete={autoComplete}
         value={value}
         onChange={onChange}
         onFocus={() => setFocused(true)}
@@ -103,6 +109,7 @@ const FormInput = ({ id, type = 'text', placeholder, value, onChange, error }) =
         <button
           type="button"
           onClick={() => setShowPwd(p => !p)}
+          aria-label={showPwd ? 'Hide password' : 'Show password'}
           style={{
             position: 'absolute',
             right: '16px',
@@ -116,7 +123,6 @@ const FormInput = ({ id, type = 'text', placeholder, value, onChange, error }) =
             alignItems: 'center',
             padding: 0,
           }}
-          tabIndex={-1}
         >
           <EyeIcon open={showPwd} />
         </button>
@@ -125,6 +131,7 @@ const FormInput = ({ id, type = 'text', placeholder, value, onChange, error }) =
       <AnimatePresence>
         {error && (
           <motion.p
+            id={`${id}-error`}
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
@@ -202,7 +209,9 @@ const SignupSection = ({ onClose }) => {
         if (!signup.email.includes('@'))               e.email    = 'Enter a valid email';
         if (signup.username.length < 4)               e.username = 'Min 4 characters';
         if (signup.password.length < 8)               e.password = 'Min 8 characters';
-        if (!/(?=.*[A-Z])(?=.*[0-9])/.test(signup.password)) e.password = 'Need uppercase & number';
+        if (!/(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[@#$%^&+=!]).{8,}$/.test(signup.password)) {
+          e.password = 'Need uppercase, lowercase, number & special character';
+        }
         if (signup.confirm !== signup.password)        e.confirm  = 'Passwords do not match';
       }
       
@@ -314,6 +323,7 @@ const SignupSection = ({ onClose }) => {
       >
         {/* Inner card */}
         <div
+          className="signup-modal-card"
           onClick={e => e.stopPropagation()}
           style={{
             position: 'relative',
@@ -365,6 +375,7 @@ const SignupSection = ({ onClose }) => {
 
           {/* ══ LEFT SIDE ══ */}
           <div
+            className="signup-modal-visual"
             ref={leftPanelRef}
             onMouseMove={handlePanelMouse}
             onMouseLeave={resetParallax}
@@ -442,6 +453,7 @@ const SignupSection = ({ onClose }) => {
 
           {/* ══ RIGHT SIDE — form ══ */}
           <motion.div
+            className="signup-modal-form"
             initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.25 }}
             style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 'clamp(24px,3.5vw,44px)', gap: 16, borderLeft: '1px solid rgba(255,255,255,0.06)', overflowY: 'auto' }}
@@ -531,7 +543,7 @@ const SignupSection = ({ onClose }) => {
                       <FormInput id="modal-name"     placeholder="Full Name"   value={signup.name}     onChange={setS('name')}     error={errors.name} />
                       <FormInput id="modal-email"    type="email"    placeholder="College Email"  value={signup.email}    onChange={setS('email')}    error={errors.email} />
                       <FormInput id="modal-username" placeholder="Choose Username" value={signup.username} onChange={setS('username')} error={errors.username} />
-                      <FormInput id="modal-password" type="password" placeholder="Password (8+ chars, A-Z, 0-9)" value={signup.password} onChange={setS('password')} error={errors.password} />
+                      <FormInput id="modal-password" type="password" placeholder="Password (8+ chars, A-Z, a-z, 0-9, special)" value={signup.password} onChange={setS('password')} error={errors.password} />
                       <FormInput id="modal-confirm"  type="password" placeholder="Confirm Password"  value={signup.confirm}  onChange={setS('confirm')}  error={errors.confirm} />
                     </>
                   ) : step === 2 ? (
@@ -548,15 +560,18 @@ const SignupSection = ({ onClose }) => {
                         <p style={{ margin: 0, fontSize: 14, color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>We've sent an OTP to {signup.email}.</p>
                       </div>
                       <FormInput 
-                        id="modal-otp" 
-                        type="text" 
-                        placeholder="Enter 6-digit OTP" 
-                        value={otp} 
-                        onChange={(e) => setOtp(e.target.value)} 
-                        error={errors.otp} 
+                        id="modal-otp"
+                        type="text"
+                        placeholder="Enter 6-digit OTP"
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                        error={errors.otp}
+                        inputMode="numeric"
+                        maxLength={6}
+                        autoComplete="one-time-code"
                       />
                       <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 4 }}>
-                        Check your server logs to see the OTP for now!
+                        Check your email inbox and spam folder for the 6-digit code.
                       </p>
                     </>
                   )}

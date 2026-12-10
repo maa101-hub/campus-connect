@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Search, Phone, Video, MoreVertical, Paperclip, Smile, MessageSquare, Check, CheckCheck, ArrowLeft } from 'lucide-react';
 import messageService from '../../api/messageService';
+import { resolveApiUrl } from '../../api/axios';
 import EmojiPicker from '../ui/EmojiPicker';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
@@ -66,9 +67,8 @@ const MessagingSection = ({ user, initialRecipient = null }) => {
   useEffect(() => {
     fetchContacts();
 
-    const token = localStorage.getItem('token');
-    // Connect WebSocket directly to user-service (not through gateway) to avoid duplicate CORS headers
-    const socket = new SockJS(`http://localhost:8081/ws?token=${token}`);
+    // Authentication is carried by the HttpOnly access_token cookie.
+    const socket = new SockJS(resolveApiUrl('/ws'));
     const stompClient = new Client({
       webSocketFactory: () => socket,
       reconnectDelay: 5000,

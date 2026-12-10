@@ -170,6 +170,48 @@ button, input, select, textarea {
 }
 
 /* ─── Contact form placeholders ────────────────────────────────────────────── */
+.signup-modal-card {
+  isolation: isolate;
+}
+
+.signup-modal-form {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .signup-modal-card {
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    grid-template-columns: 1fr !important;
+    overflow-y: auto !important;
+  }
+
+  .signup-modal-visual {
+    display: none !important;
+  }
+
+  .signup-modal-form {
+    min-height: 100%;
+    border-left: 0 !important;
+    padding: 72px 22px 28px !important;
+    justify-content: flex-start !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signup-modal-card *,
+  .signup-modal-card *::before,
+  .signup-modal-card *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 #contact-name::placeholder,
 #contact-email::placeholder,
 #contact-message::placeholder {

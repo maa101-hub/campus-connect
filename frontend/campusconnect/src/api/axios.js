@@ -1,8 +1,22 @@
 import axios from 'axios';
 
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+
+// Local development talks directly to the gateway. Production uses the same
+// origin so Nginx can proxy /api and /ws without exposing internal ports.
+export const API_BASE_URL = (
+  configuredApiBaseUrl || (import.meta.env.DEV ? 'http://localhost:8095' : '')
+).replace(/\/+$/, '');
+
+export const resolveApiUrl = (resourcePath) => {
+  if (!resourcePath) return '';
+  if (/^https?:\/\//i.test(resourcePath)) return resourcePath;
+  return `${API_BASE_URL}${resourcePath.startsWith('/') ? resourcePath : `/${resourcePath}`}`;
+};
+
 const api = axios.create({
-  // Update this with your actual API Gateway URL
-  baseURL: 'http://localhost:8095',
+  baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -10,10 +24,6 @@ const api = axios.create({
 
 // Interceptor for handling tokens on requests
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
   return config;
 });
 
@@ -23,7 +33,6 @@ api.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       // Clear token and user data
-      localStorage.removeItem('token');
       localStorage.removeItem('user');
       
       // Redirect to login page if we aren't already there

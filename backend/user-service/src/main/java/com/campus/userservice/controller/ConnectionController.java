@@ -3,19 +3,23 @@ package com.campus.userservice.controller;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.campus.userservice.entity.Connection;
 import com.campus.userservice.response.ApiResponse;
 import com.campus.userservice.service.ConnectionService;
+import com.campus.userservice.security.AuthenticatedUser;
 
 @RestController
 @RequestMapping("/api/connections")
 public class ConnectionController {
 
-    @Autowired
-    private ConnectionService connectionService;
+    private final ConnectionService connectionService;
+
+    public ConnectionController(ConnectionService connectionService) {
+        this.connectionService = connectionService;
+    }
 
     /**
      * POST /api/connections/request
@@ -23,12 +27,14 @@ public class ConnectionController {
      * Body: { "requesterId": 1, "receiverId": 2 }
      */
     @PostMapping("/request")
-    public ApiResponse<Connection> sendRequest(@RequestBody Map<String, Long> body) {
-        Long requesterId = body.get("requesterId");
+    public ApiResponse<Connection> sendRequest(
+            Authentication authentication,
+            @RequestBody Map<String, Long> body) {
+        Long requesterId = authenticatedUserId(authentication);
         Long receiverId = body.get("receiverId");
 
-        if (requesterId == null || receiverId == null) {
-            return ApiResponse.error(400, "requesterId and receiverId are required", null);
+        if (receiverId == null) {
+            return ApiResponse.error(400, "receiverId is required", null);
         }
 
         try {
@@ -44,7 +50,8 @@ public class ConnectionController {
      * Accept a connection request.
      */
     @PostMapping("/{id}/accept")
-    public ApiResponse<Connection> acceptRequest(@PathVariable Long id, @RequestParam Long userId) {
+    public ApiResponse<Connection> acceptRequest(Authentication authentication, @PathVariable Long id) {
+        Long userId = authenticatedUserId(authentication);
         try {
             Connection conn = connectionService.acceptRequest(id, userId);
             return ApiResponse.success(conn, "Connection accepted");
@@ -58,7 +65,8 @@ public class ConnectionController {
      * Reject a connection request.
      */
     @PostMapping("/{id}/reject")
-    public ApiResponse<?> rejectRequest(@PathVariable Long id, @RequestParam Long userId) {
+    public ApiResponse<?> rejectRequest(Authentication authentication, @PathVariable Long id) {
+        Long userId = authenticatedUserId(authentication);
         try {
             connectionService.rejectRequest(id, userId);
             return ApiResponse.success(null, "Connection rejected");
@@ -72,7 +80,8 @@ public class ConnectionController {
      * Get pending connection requests for a user.
      */
     @GetMapping("/pending")
-    public ApiResponse<List<Connection>> getPendingRequests(@RequestParam Long userId) {
+    public ApiResponse<List<Connection>> getPendingRequests(Authentication authentication) {
+        Long userId = authenticatedUserId(authentication);
         List<Connection> pending = connectionService.getPendingRequests(userId);
         return ApiResponse.success(pending, "Pending requests fetched");
     }
@@ -82,7 +91,8 @@ public class ConnectionController {
      * Get connected user IDs.
      */
     @GetMapping("/friends")
-    public ApiResponse<List<Long>> getFriends(@RequestParam Long userId) {
+    public ApiResponse<List<Long>> getFriends(Authentication authentication) {
+        Long userId = authenticatedUserId(authentication);
         List<Long> friendIds = connectionService.getConnectedUserIds(userId);
         return ApiResponse.success(friendIds, "Friends fetched");
     }
@@ -93,12 +103,22 @@ public class ConnectionController {
      */
     @GetMapping("/status")
     public ApiResponse<Map<String, Object>> getStatus(
-            @RequestParam Long userId1, @RequestParam Long userId2) {
+            Authentication authentication, @RequestParam Long userId2) {
+        Long userId1 = authenticatedUserId(authentication);
         String status = connectionService.getConnectionStatus(userId1, userId2);
         Long connectionId = connectionService.getConnectionId(userId1, userId2);
         Map<String, Object> result = new java.util.HashMap<>();
         result.put("status", status);
         result.put("connectionId", connectionId);
         return ApiResponse.success(result, "Status fetched");
+    }
+
+    private Long authenticatedUserId(Authentication authentication) {
+        if (authentication == null || !(authentication.getDetails() instanceof AuthenticatedUser user)
+                || user.id() == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.UNAUTHORIZED, "Authentication is required");
+        }
+        return user.id();
     }
 }

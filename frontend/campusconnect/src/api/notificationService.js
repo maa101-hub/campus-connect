@@ -2,9 +2,9 @@ import api from './axios';
 
 const notificationService = {
   // Get all notifications for the user
-  getNotifications: async (userId) => {
+  getNotifications: async () => {
     try {
-      const response = await api.get(`/api/notifications?userId=${userId}`);
+      const response = await api.get('/api/notifications');
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -12,9 +12,9 @@ const notificationService = {
   },
 
   // Get unread notification count
-  getUnreadCount: async (userId) => {
+  getUnreadCount: async () => {
     try {
-      const response = await api.get(`/api/notifications/unread-count?userId=${userId}`);
+      const response = await api.get('/api/notifications/unread-count');
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -22,9 +22,9 @@ const notificationService = {
   },
 
   // Mark all notifications as read
-  markAllAsRead: async (userId) => {
+  markAllAsRead: async () => {
     try {
-      const response = await api.post(`/api/notifications/mark-all-read?userId=${userId}`);
+      const response = await api.post('/api/notifications/mark-all-read');
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;

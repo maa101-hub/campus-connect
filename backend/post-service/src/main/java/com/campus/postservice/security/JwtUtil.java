@@ -45,4 +45,37 @@ public class JwtUtil {
                 .getBody();
         return claims.getSubject();
     }
+
+    public Long extractUserId(String token) {
+        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        Claims claims = Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+        Object userId = claims.get("userId");
+        if (userId == null) {
+            return null;
+        }
+        return Long.valueOf(userId.toString());
+    }
+
+    public String extractUsername(String token) {
+        return extractStringClaim(token, "username");
+    }
+
+    public String extractCollegeName(String token) {
+        return extractStringClaim(token, "collegeName");
+    }
+
+    private String extractStringClaim(String token, String claimName) {
+        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        Claims claims = Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+        Object value = claims.get(claimName);
+        return value == null ? null : value.toString();
+    }
 }
