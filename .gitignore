@@ -6,6 +6,9 @@
 .env.*
 !.env.example
 
+# ===== Local Docker credentials =====
+_docker-ecr-config/
+
 # ===== Java / Maven =====
 target/
 *.class

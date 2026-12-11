@@ -31,7 +31,7 @@
     },
     {
       "name": "user-service",
-      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/user-service:main-23ecfa0",
+      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/user-service:cors-amplify-20261212",
       "essential": true,
       "environment": [
         { "name": "DB_HOST", "value": "campus-connect-db.cvsm6swkc0vb.ap-southeast-2.rds.amazonaws.com" },
@@ -41,7 +41,8 @@
         { "name": "EUREKA_PREFER_IP", "value": "true" },
         { "name": "EUREKA_INSTANCE_IP_ADDRESS", "value": "127.0.0.1" },
         { "name": "JPA_DDL_AUTO", "value": "update" },
-        { "name": "USER_SERVICE_PORT", "value": "8081" }
+        { "name": "USER_SERVICE_PORT", "value": "8081" },
+        { "name": "CORS_ALLOWED_ORIGINS", "value": "https://campus-connect.amplify.app,https://campus-connect-j16j.vercel.app,http://localhost:5173,http://localhost:3000" }
       ],
       "secrets": [
         { "name": "DB_USERNAME", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:rds!db-31c991c0-7585-492b-a758-5fec670f08a0-f4iJ1G:username::" },
@@ -66,7 +67,7 @@
     },
     {
       "name": "post-service",
-      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/post-service:preview-20261211",
+      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/post-service:cors-amplify-20261212",
       "essential": true,
       "environment": [
         { "name": "DB_HOST", "value": "campus-connect-db.cvsm6swkc0vb.ap-southeast-2.rds.amazonaws.com" },
@@ -76,7 +77,8 @@
         { "name": "EUREKA_INSTANCE_IP_ADDRESS", "value": "127.0.0.1" },
         { "name": "JPA_DDL_AUTO", "value": "update" },
         { "name": "POST_SERVICE_PORT", "value": "8082" },
-        { "name": "UPLOAD_DIR", "value": "/app/uploads" }
+        { "name": "UPLOAD_DIR", "value": "/app/uploads" },
+        { "name": "CORS_ALLOWED_ORIGINS", "value": "https://campus-connect.amplify.app,https://campus-connect-j16j.vercel.app,http://localhost:5173,http://localhost:3000" }
       ],
       "secrets": [
         { "name": "DB_USERNAME", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:rds!db-31c991c0-7585-492b-a758-5fec670f08a0-f4iJ1G:username::" },

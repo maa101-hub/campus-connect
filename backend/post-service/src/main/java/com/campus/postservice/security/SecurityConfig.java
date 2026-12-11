@@ -21,7 +21,7 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
 
     // Comma-separated list of allowed origins. Override with CORS_ALLOWED_ORIGINS.
-    @Value("${cors.allowed-origins:https://campus-connect-j16j.vercel.app,http://localhost:5173,http://localhost:3000}")
+    @Value("${CORS_ALLOWED_ORIGINS:https://campus-connect-j16j.vercel.app,http://localhost:5173,http://localhost:3000}")
     private String allowedOrigins;
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
