@@ -38,7 +38,7 @@ const DashNavbar = ({ user, onLogout, onNavigate }) => {
     }
   }, [user?.id]);
 
-  // Kafka-backed notifications arrive through the WebSocket consumer in real time.
+  // Notifications arrive through the in-memory WebSocket broker in real time.
   useEffect(() => {
     if (!user?.id) return undefined;
 

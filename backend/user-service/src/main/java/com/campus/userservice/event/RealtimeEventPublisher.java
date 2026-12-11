@@ -2,68 +2,48 @@ package com.campus.userservice.event;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.messaging.MessagingException;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 
 import com.campus.userservice.dto.TypingEvent;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Component
 public class RealtimeEventPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(RealtimeEventPublisher.class);
 
-    private final KafkaTemplate<String, String> kafkaTemplate;
-    private final ObjectMapper objectMapper;
-    private final String messagesTopic;
-    private final String notificationsTopic;
-    private final String readReceiptsTopic;
-    private final String typingTopic;
+    private final SimpMessagingTemplate messagingTemplate;
 
-    public RealtimeEventPublisher(
-            KafkaTemplate<String, String> kafkaTemplate,
-            ObjectMapper objectMapper,
-            @Value("${app.kafka.topic.messages}") String messagesTopic,
-            @Value("${app.kafka.topic.notifications}") String notificationsTopic,
-            @Value("${app.kafka.topic.read-receipts}") String readReceiptsTopic,
-            @Value("${app.kafka.topic.typing}") String typingTopic) {
-        this.kafkaTemplate = kafkaTemplate;
-        this.objectMapper = objectMapper;
-        this.messagesTopic = messagesTopic;
-        this.notificationsTopic = notificationsTopic;
-        this.readReceiptsTopic = readReceiptsTopic;
-        this.typingTopic = typingTopic;
+    public RealtimeEventPublisher(SimpMessagingTemplate messagingTemplate) {
+        this.messagingTemplate = messagingTemplate;
     }
 
     public void publishMessage(MessageEvent event) {
-        publish(messagesTopic, event.getRecipientId(), event);
+        send("/topic/messages/" + event.getRecipientId(), event.getMessage());
     }
 
     public void publishNotification(NotificationEvent event) {
-        publish(notificationsTopic, event.getRecipientId(), event);
+        send("/topic/notifications/" + event.getRecipientId(), event.getNotification());
     }
 
     public void publishReadReceipt(ReadReceiptEvent event) {
-        publish(readReceiptsTopic, event.getRecipientId(), event);
+        java.util.Map<String, Object> receipt = java.util.Map.of(
+                "type", "READ_RECEIPT",
+                "readBy", event.getReadBy(),
+                "conversationWith", event.getConversationWith());
+        send("/topic/messages/" + event.getRecipientId(), receipt);
     }
 
     public void publishTyping(TypingEvent event) {
-        publish(typingTopic, event.getRecipientId(), event);
+        send("/topic/typing/" + event.getRecipientId(), event);
     }
 
-    private void publish(String topic, Long recipientId, Object event) {
+    private void send(String destination, Object payload) {
         try {
-            String payload = objectMapper.writeValueAsString(event);
-            kafkaTemplate.send(topic, String.valueOf(recipientId), payload)
-                    .whenComplete((result, error) -> {
-                        if (error != null) {
-                            log.error("Kafka publish failed topic={} recipientId={}", topic, recipientId, error);
-                        }
-                    });
-        } catch (JsonProcessingException ex) {
-            log.error("Could not serialize Kafka event topic={}", topic, ex);
+            messagingTemplate.convertAndSend(destination, payload);
+        } catch (MessagingException ex) {
+            log.error("Could not deliver realtime event destination={}", destination, ex);
         }
     }
 }

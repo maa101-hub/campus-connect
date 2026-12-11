@@ -1,0 +1,124 @@
+{
+  "family": "campus-connect-preview",
+  "taskRoleArn": "arn:aws:iam::274427164841:role/campus-connect-ecs-task-role",
+  "executionRoleArn": "arn:aws:iam::274427164841:role/campus-connect-ecs-execution-role",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "2048",
+  "memory": "4096",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "ephemeralStorage": {
+    "sizeInGiB": 50
+  },
+  "containerDefinitions": [
+    {
+      "name": "discovery-server",
+      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/discovery-server:preview-20261211",
+      "essential": true,
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/campus-connect-preview",
+          "awslogs-region": "ap-southeast-2",
+          "awslogs-stream-prefix": "discovery"
+        }
+      }
+    },
+    {
+      "name": "user-service",
+      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/user-service:preview-20261211-inmemory",
+      "essential": true,
+      "environment": [
+        { "name": "DB_HOST", "value": "campus-connect-db.cvsm6swkc0vb.ap-southeast-2.rds.amazonaws.com" },
+        { "name": "DB_PORT", "value": "5432" },
+        { "name": "DB_NAME", "value": "campusconnect" },
+        { "name": "EUREKA_URL", "value": "http://localhost:8761/eureka/" },
+        { "name": "EUREKA_PREFER_IP", "value": "true" },
+        { "name": "EUREKA_INSTANCE_IP_ADDRESS", "value": "127.0.0.1" },
+        { "name": "JPA_DDL_AUTO", "value": "update" },
+        { "name": "USER_SERVICE_PORT", "value": "8081" }
+      ],
+      "secrets": [
+        { "name": "DB_USERNAME", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:rds!db-31c991c0-7585-492b-a758-5fec670f08a0-f4iJ1G:username::" },
+        { "name": "DB_PASSWORD", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:rds!db-31c991c0-7585-492b-a758-5fec670f08a0-f4iJ1G:password::" },
+        { "name": "JWT_SECRET", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:JWT_SECRET::" },
+        { "name": "JWT_EXPIRATION", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:JWT_EXPIRATION::" },
+        { "name": "AUTH_COOKIE_SECURE", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:AUTH_COOKIE_SECURE::" },
+        { "name": "MAIL_HOST", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:MAIL_HOST::" },
+        { "name": "MAIL_PORT", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:MAIL_PORT::" },
+        { "name": "MAIL_USERNAME", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:MAIL_USERNAME::" },
+        { "name": "MAIL_PASSWORD", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:MAIL_PASSWORD::" },
+        { "name": "FRONTEND_URL", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:FRONTEND_URL::" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/campus-connect-preview",
+          "awslogs-region": "ap-southeast-2",
+          "awslogs-stream-prefix": "user"
+        }
+      }
+    },
+    {
+      "name": "post-service",
+      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/post-service:preview-20261211",
+      "essential": true,
+      "environment": [
+        { "name": "DB_HOST", "value": "campus-connect-db.cvsm6swkc0vb.ap-southeast-2.rds.amazonaws.com" },
+        { "name": "DB_PORT", "value": "5432" },
+        { "name": "DB_NAME", "value": "campusconnect" },
+        { "name": "EUREKA_URL", "value": "http://localhost:8761/eureka/" },
+        { "name": "EUREKA_INSTANCE_IP_ADDRESS", "value": "127.0.0.1" },
+        { "name": "JPA_DDL_AUTO", "value": "update" },
+        { "name": "POST_SERVICE_PORT", "value": "8082" },
+        { "name": "UPLOAD_DIR", "value": "/app/uploads" }
+      ],
+      "secrets": [
+        { "name": "DB_USERNAME", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:rds!db-31c991c0-7585-492b-a758-5fec670f08a0-f4iJ1G:username::" },
+        { "name": "DB_PASSWORD", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:rds!db-31c991c0-7585-492b-a758-5fec670f08a0-f4iJ1G:password::" },
+        { "name": "JWT_SECRET", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:JWT_SECRET::" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/campus-connect-preview",
+          "awslogs-region": "ap-southeast-2",
+          "awslogs-stream-prefix": "post"
+        }
+      }
+    },
+    {
+      "name": "Main",
+      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/api-gateway:preview-20261211",
+      "essential": true,
+      "portMappings": [
+        {
+          "name": "http",
+          "containerPort": 8095,
+          "hostPort": 8095,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "EUREKA_URL", "value": "http://localhost:8761/eureka/" },
+        { "name": "API_GATEWAY_PORT", "value": "8095" }
+      ],
+      "secrets": [
+        { "name": "FRONTEND_URL", "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:274427164841:secret:campus-connect/app-WaXP4q:FRONTEND_URL::" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/campus-connect-preview",
+          "awslogs-region": "ap-southeast-2",
+          "awslogs-stream-prefix": "gateway"
+        }
+      }
+    }
+  ]
+}

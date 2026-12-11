@@ -1,0 +1,33 @@
+{
+  "infrastructureRoleArn": "arn:aws:iam::274427164841:role/campus-connect-ecs-express-infrastructure",
+  "serviceName": "campus-connect-preview",
+  "cluster": "default",
+  "healthCheckPath": "/actuator/health",
+  "networkConfiguration": {
+    "securityGroups": [
+      "sg-0a611ef849b5f2a64"
+    ],
+    "subnets": [
+      "subnet-0f8e1c55daa636732",
+      "subnet-0ac79f5a9fe281736",
+      "subnet-051a6fc9adb086423"
+    ]
+  },
+  "scalingTarget": {
+    "minTaskCount": 1,
+    "maxTaskCount": 1,
+    "autoScalingMetric": "AVERAGE_CPU",
+    "autoScalingTargetValue": 70
+  },
+  "tags": [
+    {
+      "key": "Project",
+      "value": "CampusConnect"
+    },
+    {
+      "key": "Environment",
+      "value": "Preview"
+    }
+  ],
+  "taskDefinitionArn": "arn:aws:ecs:ap-southeast-2:274427164841:task-definition/campus-connect-preview:2"
+}

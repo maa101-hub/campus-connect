@@ -152,7 +152,7 @@ public class UserServiceImpl implements UserService {
 		Message saved = messageRepository.save(message);
 		MessageResponse response = mapToMessageResponse(saved);
 		
-		// Kafka fans the event out to every user-service instance that owns a WebSocket connection.
+		// The single-task deployment uses Spring's in-memory broker for low-cost realtime delivery.
 		realtimeEventPublisher.publishMessage(new MessageEvent(saved.getRecipientId(), response));
 		
 		return response;

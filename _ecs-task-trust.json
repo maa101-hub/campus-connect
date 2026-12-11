@@ -1,0 +1,21 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EcsTasksAssumeRole",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "ecs-tasks.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "274427164841"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:ecs:ap-southeast-2:274427164841:*"
+        }
+      }
+    }
+  ]
+}
