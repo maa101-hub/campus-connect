@@ -31,7 +31,7 @@
     },
     {
       "name": "user-service",
-      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/user-service:preview-20261211-inmemory",
+      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/user-service:main-23ecfa0",
       "essential": true,
       "environment": [
         { "name": "DB_HOST", "value": "campus-connect-db.cvsm6swkc0vb.ap-southeast-2.rds.amazonaws.com" },
