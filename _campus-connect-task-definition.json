@@ -96,7 +96,7 @@
     },
     {
       "name": "Main",
-      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/api-gateway:preview-20261211",
+      "image": "274427164841.dkr.ecr.ap-southeast-2.amazonaws.com/campus-connect/api-gateway:cors-dedupe-20261212",
       "essential": true,
       "portMappings": [
         {

@@ -15,8 +15,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.campus.userservice.security.JwtAuthFilter;
-
 @Configuration
 public class SecurityConfig {
 
@@ -39,17 +37,19 @@ public class SecurityConfig {
         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         http.authorizeHttpRequests(auth -> auth
-        	    .requestMatchers(
-        	        "/api/auth/signup",
-        	        "/api/auth/login",
-        	        "/api/auth/forgot-password",
-        	        "/api/auth/reset-password",
-        	        "/actuator/**",
-        	        "/ws/**",
-        	        "/uploads/**"
-        	    ).permitAll()
-        	    .anyRequest().authenticated()
-        	);
+                .requestMatchers(
+                        "/api/auth/signup",
+                        "/api/auth/login",
+                        "/api/auth/send-otp",
+                        "/api/auth/verify-otp",
+                        "/api/auth/forgot-password",
+                        "/api/auth/reset-password",
+                        "/actuator/**",
+                        "/ws/**",
+                        "/uploads/**"
+                ).permitAll()
+                .anyRequest().authenticated()
+        );
 
         http.addFilterBefore(jwtAuthFilter,
                 UsernamePasswordAuthenticationFilter.class);
@@ -61,7 +61,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         List<String> origins = Arrays.stream(allowedOrigins.split(","))
-                .map(String::trim)
+                .map(origin -> origin == null ? "" : origin.trim())
                 .filter(o -> !o.isEmpty())
                 .toList();
         config.setAllowedOrigins(origins);

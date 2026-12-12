@@ -1,19 +1,26 @@
 package com.campus.userservice.security;
 
 import java.security.Principal;
+import java.util.Map;
 
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessagingException;
+import org.springframework.lang.NonNull;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.messaging.support.MessageHeaderAccessor;
 
 public class JwtStompChannelInterceptor implements ChannelInterceptor {
 
     @Override
-    public Message<?> preSend(Message<?> message, MessageChannel channel) {
-        StompHeaderAccessor accessor = StompHeaderAccessor.wrap(message);
+    public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
+        StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(
+                message, StompHeaderAccessor.class);
+        if (accessor == null) {
+            return message;
+        }
         StompCommand command = accessor.getCommand();
 
         if (command == StompCommand.CONNECT) {
@@ -25,10 +32,15 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
         }
 
         if (command == StompCommand.SUBSCRIBE) {
-            Principal principal = accessor.getUser();
+            // SockJS can carry the authenticated principal in the handshake
+            // session attributes instead of copying it onto every inbound
+            // SUBSCRIBE accessor. Resolve both locations before validating
+            // the user-specific destination.
+            Principal principal = principalFromSession(accessor);
             if (!(principal instanceof WebSocketUserPrincipal user)) {
                 throw new MessagingException("Authentication is required for subscriptions");
             }
+            accessor.setUser(principal);
             assertUserTopic(accessor.getDestination(), user.userId());
         }
 
@@ -39,10 +51,11 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
         if (accessor.getUser() != null) {
             return accessor.getUser();
         }
-        if (accessor.getSessionAttributes() == null) {
+        Map<String, Object> sessionAttributes = accessor.getSessionAttributes();
+        if (sessionAttributes == null) {
             return null;
         }
-        Object principal = accessor.getSessionAttributes().get("authenticatedPrincipal");
+        Object principal = sessionAttributes.get("authenticatedPrincipal");
         return principal instanceof Principal ? (Principal) principal : null;
     }
 
