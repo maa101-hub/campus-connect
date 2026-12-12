@@ -28,11 +28,7 @@ const ExploreSection = ({ user }) => {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchExplorePosts();
-  }, []);
-
-  const fetchExplorePosts = async () => {
+  async function fetchExplorePosts() {
     setLoading(true);
     try {
       const res = await postService.getFeed(user?.id, 0, 12);
@@ -44,7 +40,13 @@ const ExploreSection = ({ user }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    fetchExplorePosts();
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   return (
     <motion.div

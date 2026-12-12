@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Search, Phone, Video, MoreVertical, Paperclip, Smile, MessageSquare, Check, CheckCheck, ArrowLeft } from 'lucide-react';
+import { Send, Search, Phone, Video, MoreVertical, Paperclip, Smile, MessageSquare, Check, CheckCheck } from 'lucide-react';
 import messageService from '../../api/messageService';
 import { resolveApiUrl } from '../../api/axios';
 import EmojiPicker from '../ui/EmojiPicker';
@@ -136,14 +136,13 @@ const MessagingSection = ({ user, initialRecipient = null }) => {
   // ─── Load conversation when switching chats ──────────────────────────────────
   useEffect(() => {
     if (activeChat) {
-      setIsTyping(false);
       fetchConversation(activeChat.id);
     }
   }, [activeChat]);
 
   useEffect(scrollToBottom, [messages, isTyping]);
 
-  const fetchContacts = async () => {
+  async function fetchContacts() {
     setLoadingContacts(true);
     try {
       const res = await messageService.getContacts();
@@ -153,9 +152,9 @@ const MessagingSection = ({ user, initialRecipient = null }) => {
     } finally {
       setLoadingContacts(false);
     }
-  };
+  }
 
-  const fetchConversation = async (otherUserId) => {
+  async function fetchConversation(otherUserId) {
     setLoadingMessages(true);
     try {
       const res = await messageService.getConversation(otherUserId);
@@ -169,7 +168,7 @@ const MessagingSection = ({ user, initialRecipient = null }) => {
     } finally {
       setLoadingMessages(false);
     }
-  };
+  }
 
   // ─── Typing indicator send ────────────────────────────────────────────────────
   const sendTypingEvent = useCallback((typing) => {
@@ -296,7 +295,7 @@ const MessagingSection = ({ user, initialRecipient = null }) => {
               filteredContacts.map(c => (
                 <div
                   key={c.id}
-                  onClick={() => setActiveChat(c)}
+                  onClick={() => { setIsTyping(false); setActiveChat(c); }}
                   style={{
                     padding: '12px 16px',
                     display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer',

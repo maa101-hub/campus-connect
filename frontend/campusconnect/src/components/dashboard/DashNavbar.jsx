@@ -68,7 +68,7 @@ const DashNavbar = ({ user, onLogout, onNavigate }) => {
     return () => { stompClient.deactivate(); };
   }, [user?.id]);
 
-  const fetchNotifications = async () => {
+  async function fetchNotifications() {
     if (!user?.id) return;
     setLoadingNotifs(true);
     try {
@@ -80,17 +80,17 @@ const DashNavbar = ({ user, onLogout, onNavigate }) => {
     } finally {
       setLoadingNotifs(false);
     }
-  };
+  }
 
-  const fetchUnreadCount = async () => {
+  async function fetchUnreadCount() {
     if (!user?.id) return;
     try {
       const res = await notificationService.getUnreadCount();
       if (res.success) setUnreadCount(res.data?.count || 0);
-    } catch (err) {
+    } catch {
       // silent
     }
-  };
+  }
 
   const handleMarkAllRead = async () => {
     if (!user?.id) return;
@@ -162,7 +162,7 @@ const DashNavbar = ({ user, onLogout, onNavigate }) => {
               u.username?.toLowerCase().includes(query.toLowerCase()) ||
               u.major?.toLowerCase().includes(query.toLowerCase())
             ).slice(0, 4);
-          } catch (err) {
+          } catch {
             // silently fail user search
           }
         }

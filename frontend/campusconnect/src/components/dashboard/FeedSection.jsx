@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, MessageCircle, Share2, Bookmark, Image, Video, Smile, Send, Loader, Link2, Copy } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Bookmark, Image, Video, Smile, Send, Loader } from 'lucide-react';
 import postService from '../../api/postService';
 import { resolveApiUrl } from '../../api/axios';
 import { useToast } from '../ui/Toast';
@@ -69,12 +69,12 @@ const PostCard = ({ post, index, user }) => {
         await navigator.clipboard.writeText(postUrl);
         toast.success('Link copied to clipboard!');
       }
-    } catch (err) {
+    } catch {
       // User cancelled share or clipboard failed
       try {
         await navigator.clipboard.writeText(postUrl);
         toast.success('Link copied to clipboard!');
-      } catch (e) {
+      } catch {
         toast.error('Failed to copy link');
       }
     }
@@ -323,7 +323,7 @@ const FeedSection = ({ user }) => {
     return () => observer.disconnect();
   }, [hasMore, loading, loadingMore, page]);
 
-  const fetchFeed = async (pageNum = 0, isInitial = false) => {
+  async function fetchFeed(pageNum = 0, isInitial = false) {
     if (isInitial) setLoading(true);
     else setLoadingMore(true);
 
@@ -351,13 +351,13 @@ const FeedSection = ({ user }) => {
       if (isInitial) setLoading(false);
       else setLoadingMore(false);
     }
-  };
+  }
 
-  const loadNextPage = () => {
+  function loadNextPage() {
     if (!loadingMore && hasMore) {
       fetchFeed(page + 1, false);
     }
-  };
+  }
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
