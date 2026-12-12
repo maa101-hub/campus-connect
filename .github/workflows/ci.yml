@@ -114,6 +114,7 @@ jobs:
           DB_USERNAME: postgres
           DB_PASSWORD: postgres
           DB_SSLMODE: disable
+          JPA_DDL_AUTO: create-drop
           JWT_SECRET: CI_TestSecretKey_MinimumThirtyTwoCharacters
 
   # ─── Post Service ────────────────────────────────────────
@@ -161,6 +162,7 @@ jobs:
           DB_USERNAME: postgres
           DB_PASSWORD: postgres
           DB_SSLMODE: disable
+          JPA_DDL_AUTO: create-drop
           JWT_SECRET: CI_TestSecretKey_MinimumThirtyTwoCharacters
 
   # ─── Docker Compose Validation ───────────────────────────
